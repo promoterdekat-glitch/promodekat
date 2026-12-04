@@ -193,13 +193,13 @@ async function runIngestion() {
       payload.location = `SRID=4326;POINT(${item.lng} ${item.lat})`;
     }
 
-    const { error } = await supabase.from("promos").insert(payload);
-if (error) {
-  console.error("Gagal insert ke Supabase:", error.message, error.details);
-} else {
-  count++;
-}
-
+        const { error } = await supabase.from("promos").insert(payload);
+    if (error) {
+      console.error("Gagal insert ke Supabase:", error.message, error.details);
+    } else {
+      count++;
+    }
+  }
 
   console.log(`Selesai. Total promo baru ditambahkan: ${count}`);
 }
