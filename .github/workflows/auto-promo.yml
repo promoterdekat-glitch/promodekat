@@ -1,0 +1,29 @@
+name: Tarik Promo Global Otomatis Tiap Jam
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ingest-promos:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil Kode Repositori
+        uses: actions/checkout@v4
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Pasang Library Supabase
+        run: npm install @supabase/supabase-js
+
+      - name: Jalankan Mesin Penarik Diskon Otomatis
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          AFFILIATE_DEEPLINK_BASE: ${{ secrets.AFFILIATE_DEEPLINK_BASE }}
+        run: node scripts/fetch-deals.mjs
