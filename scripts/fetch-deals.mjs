@@ -194,8 +194,12 @@ async function runIngestion() {
     }
 
     const { error } = await supabase.from("promos").insert(payload);
-    if (!error) count++;
-  }
+if (error) {
+  console.error("Gagal insert ke Supabase:", error.message, error.details);
+} else {
+  count++;
+}
+
 
   console.log(`Selesai. Total promo baru ditambahkan: ${count}`);
 }
