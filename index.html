@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PromoDekat — Radar Diskon Real-Time Global & Sekitar Lokasi Anda</title>
+  <meta name="description" content="Radar diskon otomatis real-time sesuai negara dan titik lokasi Anda: HP, laptop, paket kesehatan rumah sakit, makanan, fashion, dan kecantikan." />
+  <meta name="robots" content="index, follow" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0f766e" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script id="seo-json-ld" type="application/ld+json">{}</script>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased">
+
+  <!-- Header & Pemilih Negara -->
+  <header class="sticky top-0 z-30 bg-teal-700 text-white shadow">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight">PromoDekat</h1>
+        <p id="location-label" class="text-xs text-teal-100">Mendeteksi negara & koordinat GPS...</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <select id="country-switcher" onchange="manualCountryChange(this.value)"
+          class="bg-teal-800 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-teal-600 focus:outline-none">
+          <option value="AUTO">Auto Lokasi</option>
+          <option value="ID">🇮🇩 Indonesia (IDR)</option>
+          <option value="MY">🇲🇾 Malaysia (MYR)</option>
+          <option value="SG">🇸🇬 Singapura (SGD)</option>
+          <option value="US">🇺🇸 Global / US (USD)</option>
+        </select>
+        <span class="hidden sm:inline-flex items-center gap-1.5 bg-teal-800 px-2.5 py-1.5 rounded-full text-xs font-medium">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Live
+        </span>
+      </div>
+    </div>
+
+    <!-- Filter Platform -->
+    <div class="max-w-4xl mx-auto px-4 pb-2 flex gap-1.5 overflow-x-auto text-[11px] font-medium">
+      <button onclick="filterPlatform('semua', this)" class="plat-btn bg-teal-950 text-white px-2.5 py-1 rounded-md whitespace-nowrap">Semua Toko</button>
+      <button onclick="filterPlatform('Shopee', this)" class="plat-btn bg-teal-800/80 text-teal-100 px-2.5 py-1 rounded-md whitespace-nowrap">Shopee</button>
+      <button onclick="filterPlatform('TikTok Shop', this)" class="plat-btn bg-teal-800/80 text-teal-100 px-2.5 py-1 rounded-md whitespace-nowrap">TikTok Shop</button>
+      <button onclick="filterPlatform('Tokopedia', this)" class="plat-btn bg-teal-800/80 text-teal-100 px-2.5 py-1 rounded-md whitespace-nowrap">Tokopedia</button>
+      <button onclick="filterPlatform('Akulaku', this)" class="plat-btn bg-teal-800/80 text-teal-100 px-2.5 py-1 rounded-md whitespace-nowrap">Akulaku</button>
+      <button onclick="filterPlatform('Amazon', this)" class="plat-btn bg-teal-800/80 text-teal-100 px-2.5 py-1 rounded-md whitespace-nowrap">Amazon Global</button>
+      <button onclick="filterPlatform('RS & Klinik Sekitar', this)" class="plat-btn bg-teal-800/80 text-teal-100 px-2.5 py-1 rounded-md whitespace-nowrap">RS & Klinik</button>
+    </div>
+
+    <!-- Filter Kategori -->
+    <div class="max-w-4xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto text-xs font-medium">
+      <button onclick="filterCategory('semua', this)" class="cat-btn bg-white text-teal-800 px-3 py-1.5 rounded-full whitespace-nowrap">Semua</button>
+      <button onclick="filterCategory('kesehatan', this)" class="cat-btn bg-teal-800 text-white px-3 py-1.5 rounded-full whitespace-nowrap">Kesehatan & RS</button>
+      <button onclick="filterCategory('hp_gadget', this)" class="cat-btn bg-teal-800 text-white px-3 py-1.5 rounded-full whitespace-nowrap">HP & Gadget</button>
+      <button onclick="filterCategory('laptop_komputer', this)" class="cat-btn bg-teal-800 text-white px-3 py-1.5 rounded-full whitespace-nowrap">Laptop & PC</button>
+      <button onclick="filterCategory('makanan', this)" class="cat-btn bg-teal-800 text-white px-3 py-1.5 rounded-full whitespace-nowrap">Makanan</button>
+      <button onclick="filterCategory('kebutuhan_harian', this)" class="cat-btn bg-teal-800 text-white px-3 py-1.5 rounded-full whitespace-nowrap">Harian</button>
+      <button onclick="filterCategory('fashion', this)" class="cat-btn bg-teal-800 text-white px-3 py-1.5 rounded-full whitespace-nowrap">Fashion</button>
+      <button onclick="filterCategory('kecantikan', this)" class="cat-btn bg-teal-800 text-white px-3 py-1.5 rounded-full whitespace-nowrap">Kecantikan</button>
+    </div>
+  </header>
+
+  <!-- Kotak Pencarian -->
+  <div class="max-w-4xl mx-auto px-4 pt-4">
+    <input id="search-input" oninput="renderPromos()" type="search" placeholder="Cari promo laptop, HP, paket MCU RS, atau makanan..."
+      class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm shadow-sm focus:outline-none focus:border-teal-600" />
+  </div>
+
+  <!-- Daftar Promo Otomatis -->
+  <main class="max-w-4xl mx-auto px-4 py-4">
+    <div id="promo-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <p class="text-sm text-slate-500 col-span-full text-center py-10">Memuat radar diskon terbaru sesuai lokasi Anda...</p>
+    </div>
+  </main>
+
+  <!-- Footer Kepatuhan (Wajib untuk AdSense & Program Afiliasi Global) -->
+  <footer class="max-w-4xl mx-auto px-4 py-8 mt-6 border-t border-slate-200 text-xs text-slate-500 space-y-3">
+    <p class="bg-slate-100 p-3 rounded-lg border border-slate-200 leading-relaxed">
+      <strong>Keterbukaan Afiliasi (Affiliate Disclosure):</strong> PromoDekat berpartisipasi dalam jaringan pemasaran afiliasi lokal dan global (Shopee, TikTok Shop, Tokopedia, Akulaku, Amazon Associates, Involve Asia, dan mitra kesehatan). Sebagian tautan promo dapat menghasilkan komisi bagi kami tanpa biaya tambahan apa pun bagi pembeli. Harga dan ketersediaan dapat berubah sewaktu-waktu sesuai kebijakan penyedia resmi.
+    </p>
+    <div class="flex flex-wrap gap-4 font-medium text-slate-600">
+      <button onclick="openLegal('privasi')" class="underline">Kebijakan Privasi</button>
+      <button onclick="openLegal('ketentuan')" class="underline">Syarat & Ketentuan</button>
+      <button onclick="openLegal('tentang')" class="underline">Tentang PromoDekat</button>
+    </div>
+    <p>&copy; 2026 PromoDekat. Seluruh hak cipta dilindungi.</p>
+  </footer>
+
+  <!-- Modal Detail & Tanya-Jawab Komunitas -->
+  <div id="detail-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-start gap-2">
+        <h2 id="m-title" class="text-base font-bold text-slate-900"></h2>
+        <button onclick="closeDetail()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
+      </div>
+      <img id="m-img" src="" alt="" class="w-full h-48 object-cover rounded-xl bg-slate-100" />
+      <p id="m-summary" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs space-y-1">
+        <p><strong>Penyedia:</strong> <span id="m-merchant"></span> (<span id="m-platform"></span>)</p>
+        <p><strong>Wilayah:</strong> <span id="m-region"></span></p>
+        <p><strong>Syarat & Ketentuan:</strong> <span id="m-terms"></span></p>
+        <p><strong>Konfirmasi Warga:</strong> <span id="m-votes" class="text-emerald-700 font-semibold"></span></p>
+      </div>
+      <a id="m-link" href="#" target="_blank" rel="nofollow sponsored noopener"
+         class="block w-full text-center bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold py-3 rounded-xl">
+        Ambil Promo / Booking Sekarang
+      </a>
+
+      <!-- Komentar Komunitas -->
+      <div class="pt-3 border-t border-slate-200 space-y-3">
+        <h3 class="text-xs font-bold text-slate-700 uppercase">Tanya-Jawab Komunitas</h3>
+        <div id="m-comments" class="space-y-2 max-h-40 overflow-y-auto text-xs"></div>
+        <form onsubmit="submitComment(event)" class="flex gap-2">
+          <input id="c-name" type="text" placeholder="Nama" required maxlength="30" class="w-1/3 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+          <input id="c-msg" type="text" placeholder="Tanya stok / syarat promo..." required maxlength="250" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+          <button type="submit" class="bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">Kirim</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Legal -->
+  <div id="legal-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-3 shadow-xl">
+      <h2 id="legal-title" class="text-base font-bold text-slate-800"></h2>
+      <p id="legal-body" class="text-xs text-slate-600 leading-relaxed"></p>
+      <button onclick="document.getElementById('legal-modal').classList.add('hidden')" class="w-full bg-teal-700 text-white py-2 rounded-lg text-xs font-semibold">Tutup</button>
+    </div>
+  </div>
+
+  <script>
+    // GANTI DENGAN PROJECT URL DAN ANON PUBLIC KEY SUPABASE ANDA
+    const SUPABASE_URL = "https://pxkrtjdxdntbkwzwnvww.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4a3J0amR4ZG50Ymt3endudnd3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNjc0OTEsImV4cCI6MjExMTk0MzQ5MX0.7T6FmkIasIOj4wou-BG3cAqRmww5sQP__roV6vdPLOU";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let allPromos = [];
+    let activeCategory = "semua";
+    let activePlatform = "semua";
+    let activePromoId = null;
+    let currentCountry = "ID";
+    let userCoords = { lat: null, lng: null };
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatCurrency(num, currency = "IDR") {
+      try {
+        return new Intl.NumberFormat(undefined, {
+          style: "currency",
+          currency: currency,
+          maximumFractionDigits: currency === "IDR" || currency === "JPY" ? 0 : 2,
+        }).format(Number(num));
+      } catch {
+        return `${currency} ${Number(num).toLocaleString()}`;
+      }
+    }
+
+    function updateGoogleSchema(promos) {
+      const schema = {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": "Daftar Promo dan Diskon Real-Time PromoDekat",
+        "itemListElement": promos.slice(0, 15).map((p, idx) => ({
+          "@type": "ListItem",
+          "position": idx + 1,
+          "item": {
+            "@type": "Product",
+            "name": p.title,
+            "image": p.image_url,
+            "description": p.ai_summary,
+            "offers": {
+              "@type": "Offer",
+              "priceCurrency": p.currency || "IDR",
+              "price": p.promo_price,
+              "availability": p.status === "habis" ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+              "seller": { "@type": "Organization", "name": p.merchant_name }
+            }
+          }
+        }))
+      };
+      document.getElementById("seo-json-ld").textContent = JSON.stringify(schema);
+    }
+
+    function renderPromos() {
+      const grid = document.getElementById("promo-grid");
+      const keyword = document.getElementById("search-input").value.toLowerCase().trim();
+
+      const filtered = allPromos.filter(p => {
+        const matchCat = activeCategory === "semua" || p.category === activeCategory;
+        const matchPlat = activePlatform === "semua" || p.platform === activePlatform;
+        const matchKey = !keyword || p.title.toLowerCase().includes(keyword) || p.merchant_name.toLowerCase().includes(keyword);
+        return matchCat && matchPlat && matchKey;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p class="text-sm text-slate-500 col-span-full text-center py-10">Belum ada promo aktif di wilayah ${escapeHtml(currentCountry)} untuk filter ini.</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => `
+        <article class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">
+          <div onclick="openDetail('${p.id}')" class="relative h-44 bg-slate-100 cursor-pointer">
+            <img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.title)}" loading="lazy" class="w-full h-full object-cover" />
+            <span class="absolute top-2 left-2 bg-rose-600 text-white text-xs font-bold px-2 py-0.5 rounded">-${p.discount_percent}%</span>
+            <span class="absolute top-2 right-2 bg-slate-900/80 text-white text-[11px] px-2 py-0.5 rounded">${escapeHtml(p.platform)}</span>
+            ${p.distance_km !== null ? `<span class="absolute bottom-2 left-2 bg-teal-700 text-white text-[11px] px-2 py-0.5 rounded">📍 ${p.distance_km} km</span>` : `<span class="absolute bottom-2 left-2 bg-slate-800/80 text-white text-[11px] px-2 py-0.5 rounded">${escapeHtml(p.country_code)}</span>`}
+          </div>
+          <div class="p-3.5 flex-1 flex flex-col justify-between space-y-3">
+            <div onclick="openDetail('${p.id}')" class="cursor-pointer">
+              <p class="text-[11px] font-semibold text-teal-700 uppercase">${escapeHtml(p.merchant_name)}</p>
+              <h2 class="text-sm font-bold text-slate-800 line-clamp-2 mt-0.5">${escapeHtml(p.title)}</h2>
+              <p class="text-xs text-slate-600 mt-1.5 line-clamp-2">${escapeHtml(p.ai_summary)}</p>
+            </div>
+            <div class="space-y-2.5 pt-2 border-t border-slate-100">
+              <div class="flex items-baseline gap-2">
+                <span class="text-base font-extrabold text-rose-600">${formatCurrency(p.promo_price, p.currency)}</span>
+                <span class="text-xs text-slate-400 line-through">${formatCurrency(p.normal_price, p.currency)}</span>
+              </div>
+              <a href="${escapeHtml(p.affiliate_url)}" target="_blank" rel="nofollow sponsored noopener"
+                 class="block w-full text-center bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold py-2.5 rounded-lg transition">
+                Ambil Promo Sekarang
+              </a>
+              <div class="flex items-center justify-between text-[11px] text-slate-500">
+                <span>Status: <strong class="${p.status === 'habis' ? 'text-rose-600' : 'text-emerald-600'}">${p.status === 'habis' ? 'Habis' : 'Berlaku (' + p.verify_still_valid + ')'}</strong></span>
+                <div class="flex gap-2">
+                  <button onclick="voteStatus('${p.id}', true)" class="hover:text-emerald-700 underline">Masih Ada</button>
+                  <button onclick="voteStatus('${p.id}', false)" class="hover:text-rose-700 underline">Habis</button>
+                  <button onclick="openDetail('${p.id}')" class="hover:text-teal-700 underline">Tanya</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      `).join("");
+
+      updateGoogleSchema(filtered);
+    }
+
+    function filterCategory(cat, el) {
+      activeCategory = cat;
+      document.querySelectorAll(".cat-btn").forEach(btn => {
+        btn.classList.remove("bg-white", "text-teal-800");
+        btn.classList.add("bg-teal-800", "text-white");
+      });
+      el.classList.remove("bg-teal-800", "text-white");
+      el.classList.add("bg-white", "text-teal-800");
+      renderPromos();
+    }
+
+    function filterPlatform(plat, el) {
+      activePlatform = plat;
+      document.querySelectorAll(".plat-btn").forEach(btn => {
+        btn.classList.remove("bg-teal-950", "text-white");
+        btn.classList.add("bg-teal-800/80", "text-teal-100");
+      });
+      el.classList.remove("bg-teal-800/80", "text-teal-100");
+      el.classList.add("bg-teal-950", "text-white");
+      renderPromos();
+    }
+
+    async function voteStatus(id, isValid) {
+      await db.rpc("vote_promo_status", { target_id: id, is_valid: isValid });
+      alert("Terima kasih! Konfirmasi komunitas Anda tercatat.");
+      fetchGlobalDeals();
+    }
+
+    async function openDetail(id) {
+      const p = allPromos.find(item => item.id === id);
+      if (!p) return;
+      activePromoId = id;
+      document.getElementById("m-title").textContent = p.title;
+      document.getElementById("m-img").src = p.image_url;
+      document.getElementById("m-summary").textContent = p.ai_summary;
+      document.getElementById("m-merchant").textContent = p.merchant_name;
+      document.getElementById("m-platform").textContent = p.platform;
+      document.getElementById("m-region").textContent = `${p.city || p.country_code} (${p.country_code})`;
+      document.getElementById("m-terms").textContent = p.terms || "Cek syarat pada halaman merchant.";
+      document.getElementById("m-votes").textContent = `${p.verify_still_valid} orang konfirmasi masih berlaku`;
+      document.getElementById("m-link").href = p.affiliate_url;
+      document.getElementById("detail-modal").classList.remove("hidden");
+      loadComments(id);
+    }
+
+    function closeDetail() {
+      document.getElementById("detail-modal").classList.add("hidden");
+      activePromoId = null;
+    }
+
+    async function loadComments(promoId) {
+      const box = document.getElementById("m-comments");
+      box.innerHTML = `<p class="text-slate-400">Memuat diskusi...</p>`;
+      const { data } = await db
+        .from("promo_comments")
+        .select("*")
+        .eq("promo_id", promoId)
+        .order("created_at", { ascending: false });
+
+      if (!data || data.length === 0) {
+        box.innerHTML = `<p class="text-slate-400">Belum ada pertanyaan. Jadilah yang pertama bertanya.</p>`;
+        return;
+      }
+      box.innerHTML = data.map(c => `
+        <div class="bg-slate-50 p-2 rounded-lg border border-slate-100">
+          <p class="font-bold text-slate-700">${escapeHtml(c.author_name)}</p>
+          <p class="text-slate-600">${escapeHtml(c.message)}</p>
+        </div>
+      `).join("");
+    }
+
+    async function submitComment(e) {
+      e.preventDefault();
+      if (!activePromoId) return;
+      const author = document.getElementById("c-name").value.trim();
+      const message = document.getElementById("c-msg").value.trim();
+      const { error } = await db.from("promo_comments").insert({
+        promo_id: activePromoId,
+        author_name: author,
+        message: message
+      });
+      if (!error) {
+        document.getElementById("c-msg").value = "";
+        loadComments(activePromoId);
+      } else {
+        alert("Gagal mengirim pesan. Pastikan teks tidak mengandung karakter terlarang.");
+      }
+    }
+
+    async function fetchGlobalDeals() {
+      const { data, error } = await db.rpc("get_global_promos", {
+        user_lat: userCoords.lat,
+        user_lng: userCoords.lng,
+        user_country: currentCountry,
+        radius_km: 20
+      });
+      if (!error && data) {
+        allPromos = data;
+        renderPromos();
+      }
+    }
+
+    function manualCountryChange(val) {
+      if (val === "AUTO") {
+        initGlobalLocationAndData();
+      } else {
+        currentCountry = val;
+        userCoords = { lat: null, lng: null };
+        document.getElementById("location-label").textContent = `Wilayah Dipilih: ${currentCountry} & Global`;
+        fetchGlobalDeals();
+      }
+    }
+
+    async function initGlobalLocationAndData() {
+      try {
+        const geoRes = await fetch("https://ipapi.co/json/");
+        const geoData = await geoRes.json();
+        if (geoData && geoData.country_code) {
+          currentCountry = geoData.country_code;
+        }
+      } catch {
+        const lang = navigator.language || "id-ID";
+        if (lang.includes("-")) currentCountry = lang.split("-")[1].toUpperCase();
+      }
+
+      if ("geolocation" in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+            document.getElementById("location-label").textContent = `Radar Aktif • ${currentCountry} & Radius GPS`;
+            fetchGlobalDeals();
+          },
+          () => {
+            document.getElementById("location-label").textContent = `Radar Aktif • Wilayah ${currentCountry} & Global`;
+            fetchGlobalDeals();
+          }
+        );
+      } else {
+        document.getElementById("location-label").textContent = `Radar Aktif • Wilayah ${currentCountry} & Global`;
+        fetchGlobalDeals();
+      }
+    }
+
+    db.channel("realtime-promos")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "promos" }, () => {
+        fetchGlobalDeals();
+      })
+      .subscribe();
+
+    function openLegal(type) {
+      const modal = document.getElementById("legal-modal");
+      const title = document.getElementById("legal-title");
+      const body = document.getElementById("legal-body");
+      if (type === "privasi") {
+        title.textContent = "Kebijakan Privasi";
+        body.textContent = "PromoDekat mendeteksi negara dan koordinat lokasi secara sementara di perangkat Anda semata-mata untuk menampilkan promo terdekat dan tidak menyimpan riwayat lokasi pribadi pengunjung di server.";
+      } else if (type === "ketentuan") {
+        title.textContent = "Syarat & Ketentuan";
+        body.textContent = "Informasi promo dikumpulkan secara otomatis dari mitra resmi dan diverifikasi komunitas. Transaksi pembelian dilakukan langsung pada situs atau aplikasi merchant resmi terkait.";
+      } else {
+        title.textContent = "Tentang PromoDekat";
+        body.textContent = "PromoDekat adalah radar diskon real-time lintas negara dan kategori mulai dari perangkat teknologi, kesehatan rumah sakit, hingga kebutuhan harian di sekitar Anda.";
+      }
+      modal.classList.remove("hidden");
+    }
+
+    initGlobalLocationAndData();
+  </script>
+</body>
+</html>
