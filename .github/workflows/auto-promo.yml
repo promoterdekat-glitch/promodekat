@@ -15,7 +15,7 @@ jobs:
       - name: Siapkan Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Pasang Library Supabase
         run: npm install @supabase/supabase-js
