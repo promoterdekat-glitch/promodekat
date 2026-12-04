@@ -1,0 +1,16 @@
+{
+  "name": "PromoDekat - Global & Local Real-Time Deal Radar",
+  "short_name": "PromoDekat",
+  "description": "Temukan diskon otomatis real-time sesuai lokasi dan negara Anda: HP, laptop, kesehatan rumah sakit, makanan, fashion, dan kecantikan.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/879/879757.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
