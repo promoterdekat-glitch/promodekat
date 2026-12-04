@@ -29,16 +29,16 @@ function makeSlug(title) {
   );
 }
 
-async function generateSeoSummary(title, normalPrice, promoPrice, currency, merchantName, useAi) {
-  const hemat = normalPrice > promoPrice ? (normalPrice - promoPrice).toLocaleString() : "";
+async function generateSeoSummary(title, normalPrice, promoPrice, currency, merchantName) {
+  const hemat = normalPrice > promoPrice ? (normalPrice - promoPrice).toLocaleString("id-ID") : "";
   const fallback = hemat
-    ? `Penawaran hemat ${currency} ${hemat} untuk ${title} di ${merchantName}. Segera klaim sebelum kuota habis.`
+    ? `Penawaran hemat Rp ${hemat} untuk ${title} di ${merchantName}. Segera klaim sebelum kuota promo habis.`
     : `Promo spesial ${title} tersedia resmi di ${merchantName}. Cek syarat dan ketersediaan stok hari ini.`;
 
-  if (!GEMINI_API_KEY || !useAi) return fallback;
+  if (!GEMINI_API_KEY) return fallback;
 
   try {
-    const prompt = `Tulis 2 kalimat singkat dalam Bahasa Indonesia yang informatif untuk halaman promo: "${title}" di toko ${merchantName} dengan harga promo ${currency} ${promoPrice}. Tanpa emoji dan tanpa tanda kutip.`;
+    const prompt = `Tulis 2 kalimat singkat dalam Bahasa Indonesia yang informatif untuk halaman promo: "${title}" di toko ${merchantName} dengan harga promo Rp ${promoPrice.toLocaleString("id-ID")}. Tanpa emoji dan tanpa tanda kutip.`;
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`,
       {
@@ -55,102 +55,7 @@ async function generateSeoSummary(title, normalPrice, promoPrice, currency, merc
   }
 }
 
-function detectCategory(title) {
-  const t = title.toLowerCase();
-  if (/laptop|macbook|notebook|lenovo|asus|acer|dell|hp victus|thinkpad|ssd|monitor|pc|rtx|keyboard|mouse/.test(t)) {
-    return "laptop_komputer";
-  }
-  if (/mcu|medical|kesehatan|dokter|klinik|vitamin|dental|gigi|rs |rumah sakit|check-up|screening|massage|fitness/.test(t)) {
-    return "kesehatan";
-  }
-  return "hp_gadget";
-}
-
-  if (/samsung|iphone|xiaomi|poco|redmi|oppo|vivo|realme|ipad|tablet|earbuds|watch|galaxy|pixel|tv|speaker|camera/.test(t)) {
-    return "hp_gadget";
-  }
-  if (/mcu|medical|kesehatan|dokter|klinik|vitamin|dental|gigi|rs |rumah sakit|check-up|screening|massage|fitness/.test(t)) {
-    return "kesehatan";
-  }
-  if (/kopi|coffee|makan|burger|pizza|voucher makan|resto|kfc|mcd|hokben|starbucks|snack|drink|tea/.test(t)) {
-    return "makanan_minuman";
-  }
-  return "hp_gadget";
-}
-
-function getFallbackImage(category) {
-  const images = {
-    laptop_komputer: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800&q=80",
-    hp_gadget: "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=800&q=80",
-    kesehatan: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=800&q=80",
-    makanan_minuman: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=80",
-  };
-  return images[category] || images.hp_gadget;
-}
-
-// Tarik hingga 150+ promo real-time dari RSS Feed publik
-async function fetchLiveRssDeals() {
-  const feeds = [
-    { url: "https://www.dealnews.com/c142/Electronics/?rss=1", platform: "Amazon", country: "GLOBAL", currency: "USD" },
-    { url: "https://www.dealnews.com/c49/Computers/?rss=1", platform: "Amazon", country: "GLOBAL", currency: "USD" },
-    { url: "https://www.dealnews.com/c196/Home-Garden/?rss=1", platform: "Amazon", country: "GLOBAL", currency: "USD" },
-    { url: "https://www.dealnews.com/c172/Gaming-Toys/?rss=1", platform: "Amazon", country: "GLOBAL", currency: "USD" },
-    { url: "https://www.dealnews.com/c202/Clothing-Accessories/?rss=1", platform: "Amazon", country: "GLOBAL", currency: "USD" },
-    { url: "https://www.dealnews.com/c39/Health-Beauty/?rss=1", platform: "Amazon", country: "GLOBAL", currency: "USD" },
-  ];
-
-  const liveDeals = [];
-
-  for (const feed of feeds) {
-    try {
-      const res = await fetch(feed.url, {
-        headers: { "User-Agent": "Mozilla/5.0 (compatible; PromoDekatBot/1.0)" },
-      });
-      const xml = await res.text();
-      const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 25);
-
-      for (const match of items) {
-        const block = match[1];
-        const rawTitle = block.match(/<title>([\s\S]*?)<\/title>/)?.[1] || "";
-        const rawLink = block.match(/<link>([\s\S]*?)<\/link>/)?.[1] || "";
-        const title = sanitizeText(rawTitle);
-        const link = sanitizeText(rawLink);
-
-        if (!title || !link.startsWith("http")) continue;
-
-        const priceMatch = title.match(/\$(\d+(?:,\d+)?(?:\.\d+)?)/);
-        const promoPrice = priceMatch ? parseFloat(priceMatch[1].replace(/,/g, "")) : 49;
-        const normalPrice = Math.round(promoPrice * 1.25);
-        const category = detectCategory(title);
-
-        liveDeals.push({
-          title,
-          category,
-          platform: feed.platform,
-          merchant_name: "Global Verified Store",
-          image_url: getFallbackImage(category),
-          normal_price: normalPrice,
-          promo_price: promoPrice,
-          currency: feed.currency,
-          affiliate_url: link,
-          country_code: feed.country,
-          is_national: true,
-          city: "Worldwide",
-          lat: null,
-          lng: null,
-          terms: "Harga dapat berubah sewaktu-waktu sesuai kuota promo.",
-          hours_valid: 48,
-        });
-      }
-    } catch (err) {
-      console.error("Gagal tarik RSS:", feed.url, err.message);
-    }
-  }
-
-  return liveDeals;
-}
-
-// Katalog Promo Indonesia dengan Link Afiliasi Shopee Resmi Milik Anda
+// Katalog Promo Indonesia Pilihan dengan Link Afiliasi Shopee Resmi Milik Anda
 function getCuratedIndonesiaDeals() {
   return [
     {
@@ -283,12 +188,9 @@ function getCuratedIndonesiaDeals() {
 }
 
 async function runIngestion() {
-  console.log("Memulai penarikan data diskon otomatis...");
+  console.log("Memperbarui katalog promo Indonesia...");
 
-  const localDeals = getCuratedIndonesiaDeals();
-  const liveDeals = await fetchLiveRssDeals();
-  const incomingDeals = [...localDeals, ...liveDeals];
-
+  const incomingDeals = getCuratedIndonesiaDeals();
   let count = 0;
 
   for (const item of incomingDeals) {
@@ -301,14 +203,12 @@ async function runIngestion() {
 
     if (existing && existing.length > 0) continue;
 
-    const useAi = count < 12;
     const aiSummary = await generateSeoSummary(
       item.title,
       item.normal_price,
       item.promo_price,
       item.currency,
-      item.merchant_name,
-      useAi
+      item.merchant_name
     );
 
     const payload = {
