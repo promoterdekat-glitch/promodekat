@@ -60,6 +60,12 @@ function detectCategory(title) {
   if (/laptop|macbook|notebook|lenovo|asus|acer|dell|hp victus|thinkpad|ssd|monitor|pc|rtx|keyboard|mouse/.test(t)) {
     return "laptop_komputer";
   }
+  if (/mcu|medical|kesehatan|dokter|klinik|vitamin|dental|gigi|rs |rumah sakit|check-up|screening|massage|fitness/.test(t)) {
+    return "kesehatan";
+  }
+  return "hp_gadget";
+}
+
   if (/samsung|iphone|xiaomi|poco|redmi|oppo|vivo|realme|ipad|tablet|earbuds|watch|galaxy|pixel|tv|speaker|camera/.test(t)) {
     return "hp_gadget";
   }
